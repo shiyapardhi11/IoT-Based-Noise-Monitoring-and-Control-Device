@@ -1,0 +1,154 @@
+import os
+import librosa
+import numpy as np
+
+# IMPORT MAPPING FILE
+from class_mapping import (
+    FINE_CLASSES,
+    FINE_NAME_MAP,
+    COARSE_FOLDER_MAP,
+    FINE_TO_IDX,
+    COARSE_TO_IDX
+)
+
+# =====================================
+# CONFIG
+# =====================================
+DATASET_PATH = "dataset_sound_type"
+
+SAMPLE_RATE = 22050
+N_MFCC = 40
+N_MELS = 64
+MAX_LEN = 173
+
+
+# =====================================
+# FEATURE EXTRACTION FUNCTION
+# =====================================
+def extract_features(file_path):
+    try:
+        y, sr = librosa.load(file_path, sr=SAMPLE_RATE)
+
+        # Trim silence
+        y, _ = librosa.effects.trim(y, top_db=20)
+        if len(y) == 0:
+            return None
+
+        # Normalize
+        y = y / (np.max(np.abs(y)) + 1e-6)
+
+        # Remove weak noise
+        rms = np.mean(librosa.feature.rms(y=y))
+        if rms < 0.02:
+            return None
+
+        # MFCC
+        mfcc = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=N_MFCC)
+
+        # Delta
+        frames = mfcc.shape[1]
+        width = min(9, frames)
+        if width % 2 == 0:
+            width -= 1
+        width = max(3, width)
+
+        delta = librosa.feature.delta(mfcc, width=width)
+
+        # Mel
+        mel = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=N_MELS)
+        mel = librosa.power_to_db(mel)
+
+        # Combine
+        features = np.vstack((mfcc, delta, mel))
+
+        # Fix length
+        if features.shape[1] < MAX_LEN:
+            pad = MAX_LEN - features.shape[1]
+            features = np.pad(features, ((0, 0), (0, pad)), mode="constant")
+        else:
+            features = features[:, :MAX_LEN]
+
+        return features.T  # (173, 144)
+
+    except Exception as e:
+        print(f"❌ Error: {file_path} -> {e}")
+        return None
+
+
+# =====================================
+# DATASET PROCESSING
+# =====================================
+def extract_dataset_features():
+    X = []
+    y_fine = []
+    y_coarse = []
+
+    print("🚀 Starting feature extraction...\n")
+
+    for coarse_folder in os.listdir(DATASET_PATH):
+        coarse_path = os.path.join(DATASET_PATH, coarse_folder)
+
+        if not os.path.isdir(coarse_path):
+            continue
+
+        if coarse_folder not in COARSE_FOLDER_MAP:
+            print(f"⚠️ Skipping unknown folder: {coarse_folder}")
+            continue
+
+        coarse_name = COARSE_FOLDER_MAP[coarse_folder]
+        coarse_idx = COARSE_TO_IDX[coarse_name]
+
+        print(f"\n📂 {coarse_name}")
+
+        for fine_folder in os.listdir(coarse_path):
+            fine_path = os.path.join(coarse_path, fine_folder)
+
+            if not os.path.isdir(fine_path):
+                continue
+
+            fine_key = fine_folder.lower()
+
+            if fine_key not in FINE_NAME_MAP:
+                print(f"⚠️ Skipping unknown class: {fine_folder}")
+                continue
+
+            fine_name = FINE_NAME_MAP[fine_key]
+            fine_idx = FINE_TO_IDX[fine_name]
+
+            print(f"   └── {fine_name}")
+
+            for file in os.listdir(fine_path):
+                if not file.endswith(".wav"):
+                    continue
+
+                file_path = os.path.join(fine_path, file)
+
+                features = extract_features(file_path)
+                if features is None:
+                    continue
+
+                X.append(features)
+                y_fine.append(fine_idx)
+                y_coarse.append(coarse_idx)
+
+    X = np.array(X)
+    y_fine = np.array(y_fine)
+    y_coarse = np.array(y_coarse)
+
+    os.makedirs("features", exist_ok=True)
+
+    np.save("features/X.npy", X)
+    np.save("features/y_fine.npy", y_fine)
+    np.save("features/y_coarse.npy", y_coarse)
+
+    print("\n✅ DONE!")
+    print("X shape:", X.shape)
+    print("y_fine shape:", y_fine.shape)
+    print("y_coarse shape:", y_coarse.shape)
+
+
+# =====================================
+# MAIN
+# =====================================
+if __name__ == "__main__":
+    extract_dataset_features()
