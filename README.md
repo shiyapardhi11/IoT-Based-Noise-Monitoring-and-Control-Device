@@ -1,39 +1,85 @@
 # =====================================
-# Fine-grained sound_type classes
+# FINE CLASSES (ORDER MATTERS)
 # =====================================
 FINE_CLASSES = [
-    "Drilling",
-    "Excavator",
+    "Drilling", 
+    "Excavator", 
     "Grinding",
-    "Children_playing",
-    "Crowd",
+    "Children_playing", 
+    "Crowd", 
     "Street_music",
-    "Compressor",
-    "Generator",
+    "Compressor", 
+    "Generator", 
     "Machinery",
-    "Birds",
+    "Birds", 
     "Rain",
     "Wind",
-    "Honking",
-    "Siren",
+    "Honking", 
+    "Siren", 
     "Vehicle_passing",
-    "Aircraft",
+    "Aircraft", 
     "Train"
 ]
 
 # =====================================
-# Coarse class grouping (hierarchical)
+# COARSE LABELS
 # =====================================
-COARSE_MAP = {
-    "Traffic": ["Honking", "Siren", "Vehicle_passing"],
-    "Construction": ["Drilling", "Excavator", "Grinding"],
-    "Human_activity": ["Children_playing", "Crowd", "street_music"],
-    "Industrial": ["Compressor", "Generator", "Machinery"],
-    "Natural": ["Birds", "Rain", "Wind"],
-    "Others (Transportation)": ["Aircraft", "Train"]
+COARSE_LABELS = [
+    "Traffic",
+    "Construction",
+    "Human_activity",
+    "Industrial",
+    "Natural",
+    "Others (Transportation)"
+]
+
+# =====================================
+# YOUR EXACT FOLDER NAMES
+# =====================================
+COARSE_FOLDER_MAP = {
+    "Traffic": "Traffic",
+    "Construction": "Construction",
+    "Human_Activity": "Human_activity",
+    "Industrial": "Industrial",
+    "Natural": "Natural",
+    "Others (Transoprtation)": "Others (Transportation)"  
 }
 
 # =====================================
-# Coarse labels list (ORDER MATTERS)
+# LOWERCASE → ORIGINAL NAME
 # =====================================
-COARSE_LABELS = list(COARSE_MAP.keys())
+FINE_NAME_MAP = {c.lower(): c for c in FINE_CLASSES}
+
+# =====================================
+# INDEX MAPPINGS
+# =====================================
+FINE_TO_IDX = {c: i for i, c in enumerate(FINE_CLASSES)}
+COARSE_TO_IDX = {c: i for i, c in enumerate(COARSE_LABELS)}
+
+# =====================================
+# FINE → COARSE INDEX MAP
+# =====================================
+FINE_TO_COARSE_IDX = {
+    "Honking": COARSE_TO_IDX["Traffic"],
+    "Siren": COARSE_TO_IDX["Traffic"],
+    "Vehicle_passing": COARSE_TO_IDX["Traffic"],
+
+    "Drilling": COARSE_TO_IDX["Construction"],
+    "Excavator": COARSE_TO_IDX["Construction"],
+    "Grinding": COARSE_TO_IDX["Construction"],
+
+    "Children_playing": COARSE_TO_IDX["Human_activity"],
+    "Crowd": COARSE_TO_IDX["Human_activity"],
+    "Street_music": COARSE_TO_IDX["Human_activity"],
+
+    "Compressor": COARSE_TO_IDX["Industrial"],
+    "Generator": COARSE_TO_IDX["Industrial"],
+    "Machinery": COARSE_TO_IDX["Industrial"],
+
+    "Birds": COARSE_TO_IDX["Natural"],
+    "Rain": COARSE_TO_IDX["Natural"],
+    "Wind": COARSE_TO_IDX["Natural"],
+
+    "Aircraft": COARSE_TO_IDX["Others (Transportation)"],
+    "Train": COARSE_TO_IDX["Others (Transportation)"],
+}
